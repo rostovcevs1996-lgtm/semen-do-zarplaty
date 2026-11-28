@@ -28,14 +28,21 @@ jobs:
         run: |
           mkdir project
           unzip -q semen-do-zarplaty-cloud-build.zip -d project
+          find project -maxdepth 5 -type f -name settings.gradle
 
       - name: Build APK
         run: |
-          cd project
+          ROOT=$(dirname "$(find project -type f -name settings.gradle | head -n 1)")
+          if [ -z "$ROOT" ] || [ "$ROOT" = "." ]; then
+            echo "Gradle project not found!"
+            find project -maxdepth 4 -type f
+            exit 1
+          fi
+          cd "$ROOT"
           gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: semen-apk
-          path: project/app/build/outputs/apk/debug/app-debug.apk
+          path: project/**/app/build/outputs/apk/debug/app-debug.apk
